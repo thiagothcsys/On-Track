@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>On Track</title>
+<meta name="description" content="Rotina, trabalho e finanças em um só lugar, com lembrete de hora em hora.">
+<meta name="theme-color" content="#0E6B73">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="On Track">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one mobile column (max 620px) with a sticky header, a fixed bottom tab bar, and an "hour ribbon" of the day's hourly check-ins as the signature element */
+:root{
+  --bg:#EDF1F3; --surface:#FFFFFF; --surface-2:#E2E8EB; --ink:#13212B; --muted:#5A6A75; --line:#D2DBE0;
+  --accent:#0E6B73; --accent-ink:#FFFFFF; --accent-soft:#D3EBED;
+  --sun:#C97A10; --sun-soft:#FBEBD2;
+  --good:#1E7F48; --good-soft:#D9F0E2; --bad:#B93A27; --bad-soft:#F7DDD7;
+  --shadow:0 10px 30px rgba(19,33,43,.14);
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D151A; --surface:#15212A; --surface-2:#1D2C35; --ink:#E5EDF1; --muted:#93A4AF; --line:#283A44;
+  --accent:#4DB5BD; --accent-ink:#052528; --accent-soft:#143A3E;
+  --sun:#F0AE4E; --sun-soft:#3A2B14;
+  --good:#5BC98A; --good-soft:#163323; --bad:#F07C68; --bad-soft:#3C1F1A;
+  --shadow:0 10px 30px rgba(0,0,0,.45); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0D151A; --surface:#15212A; --surface-2:#1D2C35; --ink:#E5EDF1; --muted:#93A4AF; --line:#283A44;
+  --accent:#4DB5BD; --accent-ink:#052528; --accent-soft:#143A3E;
+  --sun:#F0AE4E; --sun-soft:#3A2B14;
+  --good:#5BC98A; --good-soft:#163323; --bad:#F07C68; --bad-soft:#3C1F1A;
+  --shadow:0 10px 30px rgba(0,0,0,.45); color-scheme:dark;
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.wrap{max-width:620px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.mark{width:34px;height:34px;flex:none}
+.brand h1{font-size:19px}
+.brand small{display:block;color:var(--muted);font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;flex:none;position:relative}
+.iconbtn svg{width:20px;height:20px}
+.iconbtn .dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--sun)}
+
+main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
+.view{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-h h2{font-size:16px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:8px 13px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--accent);padding-inline:6px}
+.btn.danger{color:var(--bad);border-color:var(--bad-soft);background:var(--bad-soft)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn svg{width:16px;height:16px}
+
+/* banner */
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--sun-soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.banner p{margin:0;flex:1;min-width:200px}
+
+/* hour ribbon */
+.ribbon-card{background:var(--accent);color:var(--accent-ink);border:none}
+.ribbon-card .eyebrow{color:inherit;opacity:.8}
+.ribbon-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.clock{font-family:var(--f-display);font-size:40px;font-weight:700;line-height:1}
+.next{font-size:14px;font-weight:600;text-align:right}
+.next span{display:block;font-weight:500;opacity:.8;font-size:12.5px}
+.ribbon{display:grid;gap:4px;margin-top:16px}
+.hr{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.hr i{display:block;width:100%;height:10px;border-radius:5px;background:currentColor;opacity:.22}
+.hr.seen i{opacity:1}
+.hr.missed i{opacity:.55;background:var(--sun-soft)}
+.hr.now i{opacity:1;background:var(--sun);box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.hr b{font-size:10.5px;font-weight:600;opacity:.85}
+.ribbon-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;opacity:.85}
+.ribbon-legend em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.ribbon-legend em::before{content:"";width:10px;height:6px;border-radius:3px;background:currentColor}
+.ribbon-legend em.l2::before{background:var(--sun-soft)}
+.ribbon-legend em.l3::before{background:var(--sun)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface-2);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .eyebrow{font-size:10.5px}
+.stat strong{display:block;font-size:16px;font-family:var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+
+/* rows */
+.list{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);min-width:0}
+.row:first-child{border-top:none}
+.row .main{flex:1;min-width:0}
+.row .t{font-weight:600;overflow-wrap:anywhere}
+.row .s{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.done .t{text-decoration:line-through;color:var(--muted)}
+.row .amt{font-weight:700;white-space:nowrap}
+.check{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);background:transparent;display:grid;place-items:center;flex:none;padding:0}
+.check svg{width:15px;height:15px;opacity:0}
+.check.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.check.on svg{opacity:1}
+.more{width:32px;height:32px;border:none;background:transparent;color:var(--muted);border-radius:8px;flex:none;display:grid;place-items:center}
+.more svg{width:18px;height:18px}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.alta{background:var(--bad-soft);color:var(--bad)}
+.pill.media{background:var(--sun-soft);color:var(--sun)}
+.pill.baixa{background:var(--good-soft);color:var(--good)}
+.pill.late{background:var(--bad-soft);color:var(--bad)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.prio-bar{width:4px;align-self:stretch;border-radius:2px;flex:none;background:var(--line)}
+.prio-bar.alta{background:var(--bad)} .prio-bar.media{background:var(--sun)} .prio-bar.baixa{background:var(--good)}
+
+/* segmented */
+.seg{display:flex;gap:4px;background:var(--surface-2);border-radius:12px;padding:4px;overflow-x:auto}
+.seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:8px 10px;font-weight:600;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+.datenav{display:flex;align-items:center;gap:8px}
+.datenav h2{flex:1;text-align:center;font-size:17px}
+
+/* habits */
+.habits{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.habit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
+.habit.on{background:var(--accent-soft);border-color:var(--accent)}
+.habit b{font-size:14px;overflow-wrap:anywhere}
+.habit span{font-size:12px;color:var(--muted)}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.bar-row .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.fill{height:100%;border-radius:5px;background:var(--accent)}
+.fill.out{background:var(--bad)} .fill.in{background:var(--good)}
+.goal{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.goal:first-child{border-top:none}
+.goal .track{height:12px}
+
+/* health */
+.tip{background:var(--sun-soft);border:none}
+.tip .eyebrow{color:var(--sun)}
+.tip p{margin:6px 0 0;font-size:15.5px;font-weight:500}
+.ex{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px}
+.ex:first-child{border-top:none}
+.ex-h{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.ex ol{margin:0;padding-left:20px;color:var(--muted);font-size:14px}
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.news a{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--surface);min-width:0}
+.news a:hover{border-color:var(--accent)}
+.news b{font-size:14px}
+.news span{font-size:12px;color:var(--muted)}
+
+/* bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding-block:6px}
+nav.tabs button{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11.5px;font-weight:600;color:var(--muted);border-radius:10px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+
+.fab{position:fixed;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:19;width:54px;height:54px;border-radius:17px;border:none;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);display:grid;place-items:center}
+.fab svg{width:24px;height:24px}
+@media (min-width:700px){.fab{right:calc(50% - 310px + 16px)}}
+
+/* sheet */
+.overlay{position:fixed;inset:0;z-index:40;background:rgba(8,16,20,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:620px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:20px;max-width:520px}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-h h2{font-size:18px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+.field textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:flex}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{padding:6px 10px;border-radius:9px;border:1px solid var(--line);font-size:13px;font-weight:600}
+.days input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.days input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px}
+
+/* alert modal */
+.alert-box{background:var(--surface);border-radius:22px;padding:24px;max-width:400px;width:calc(100% - 32px);margin:auto;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:var(--shadow);border-top:6px solid var(--sun)}
+.overlay.center{align-items:center}
+.alert-box .big{font-family:var(--f-display);font-size:44px;font-weight:700;line-height:1;color:var(--sun)}
+.timer{font-family:var(--f-display);font-size:64px;font-weight:700;text-align:center;line-height:1.1}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.sync{font-size:12px;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion: no-preference){
+  .sheet{animation:up .22s ease-out}
+  @keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+  .hr.now i{animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.6}}
+}
+@media (max-width:380px){.stats{grid-template-columns:1fr 1fr}.clock{font-size:34px}}
+
+/* auth */
+.auth{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px)) 24px max(16px,env(safe-area-inset-right,0px))}
+.auth-box{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.auth-brand{display:flex;align-items:center;gap:12px}
+.auth-brand svg{width:48px;height:48px}
+.auth-brand h1{font-size:28px}
+.auth-lead{font-size:16px;color:var(--muted);margin:0}
+.auth .card{display:flex;flex-direction:column;gap:12px}
+.auth .btn{justify-content:center;padding-block:11px}
+.auth-msg{font-size:14px;margin:0;padding:10px 12px;border-radius:10px}
+.auth-msg.err{background:var(--bad-soft);color:var(--bad)}
+.auth-msg.ok{background:var(--good-soft);color:var(--good)}
+.auth-switch{text-align:center;font-size:14px;color:var(--muted)}
+.auth-switch button{border:none;background:none;color:var(--accent);font-weight:700;padding:4px}
+.splash{position:fixed;inset:0;z-index:70;background:var(--bg);display:grid;place-items:center}
+.splash svg{width:56px;height:56px}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><svg viewBox="0 0 34 34" aria-label="Carregando On Track"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M7 22h20" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M11 22a6 6 0 0 1 12 0" fill="var(--sun)"/><path d="M17 8v3M9.5 11.5l2 2M24.5 11.5l-2 2" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg></div>
+<div class="auth" id="auth" hidden></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M7 22h20" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M11 22a6 6 0 0 1 12 0" fill="var(--sun)"/><path d="M17 8v3M9.5 11.5l2 2M24.5 11.5l-2 2" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg>
+      <div style="min-width:0"><h1>On Track</h1><small id="hdrDate">…</small></div>
+    </div>
+    <button class="iconbtn" id="btnAccount" aria-label="Minha conta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </button>
+    <button class="iconbtn" id="btnAlert" aria-label="Configurar alerta de hora em hora">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="dot" id="alertDot" hidden></span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<button class="fab" id="fab" aria-label="Adicionar">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<nav class="tabs" aria-label="Seções">
+  <div class="wrap" id="tabs"></div>
+</nav>
+
+<div id="layer"></div>
+
+<script src="supabase.js"></script>
+<script>
+(() => {
+"use strict";
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2, "0");
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => dkey(new Date());
+const parseD = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (k, n) => { const d = parseD(k); d.setDate(d.getDate()+n); return dkey(d); };
+const addMonths = (k, n) => { const d = parseD(k); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); d.setDate(Math.min(day, last)); return dkey(d); };
+const mkey = k => k.slice(0, 7);
+const BRL = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+const money = v => BRL.format(Number(v) || 0);
+const fmtDay = (k, opts = {weekday:"long", day:"numeric", month:"long"}) => parseD(k).toLocaleDateString("pt-BR", opts);
+const fmtShort = k => parseD(k).toLocaleDateString("pt-BR", {day:"2-digit", month:"short"}).replace(".", "");
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const daysUntil = k => Math.round((parseD(k) - parseD(today())) / 86400000);
+const num = v => { const n = parseFloat(String(v).replace(/\./g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const numIn = v => { const s = String(v).trim(); if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s); return num(s); };
+const I = {
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/></svg>'
+};
+const TABS = [
+  {id:"hoje", label:"Hoje", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 4v3M5 9l2 1.5M19 9l-2 1.5"/></svg>'},
+  {id:"rotina", label:"Rotina", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 2v4M16 2v4M8 12l2.5 2.5L16 9"/></svg>'},
+  {id:"trabalho", label:"Trabalho", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>'},
+  {id:"financas", label:"Finanças", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/></svg>'},
+  {id:"saude", label:"Saúde", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.3a5 5 0 0 0 0-7.1z"/><path d="M7 12h2.5l1.5-2.5 2 5 1.5-2.5H17"/></svg>'}
+];
+
+/* ---------- content ---------- */
+const TIPS = [
+  ["Hidratação","Deixe uma garrafa de água à vista na mesa. Quem vê a água bebe mais: a meta comum é cerca de 35 ml por kg de peso ao dia."],
+  ["Postura","Tela na altura dos olhos, pés apoiados no chão e cotovelos em 90°. Ajustar a cadeira uma vez poupa dor o dia inteiro."],
+  ["Olhos","Regra 20-20-20: a cada 20 minutos de tela, olhe para algo a 6 metros de distância por 20 segundos."],
+  ["Sono","Tente dormir e acordar no mesmo horário, inclusive no fim de semana. A regularidade pesa tanto quanto as horas dormidas."],
+  ["Sono","Evite telas brilhantes e café nas 6 horas antes de deitar. A cafeína ainda está pela metade no corpo depois desse tempo."],
+  ["Alimentação","Monte o prato com metade de verduras e legumes, um quarto de proteína e um quarto de carboidrato."],
+  ["Alimentação","Deixe frutas lavadas e cortadas na geladeira. O lanche mais fácil de pegar é o que você acaba comendo."],
+  ["Movimento","Levante a cada hora, nem que seja por 2 minutos. Aproveite o alerta do On Track para isso."],
+  ["Movimento","150 minutos de caminhada por semana já trazem benefício real ao coração. São 30 minutos em 5 dias."],
+  ["Estresse","Respiração 4-7-8: inspire em 4 segundos, segure 7, solte em 8. Repita 4 vezes antes de uma tarefa difícil."],
+  ["Estresse","Anote as 3 coisas mais importantes do dia logo cedo. Uma lista curta reduz a sensação de estar atrasado."],
+  ["Hidratação","Cansaço e dor de cabeça no fim da tarde muitas vezes são falta de água, não de café."],
+  ["Postura","Se passar muito tempo no celular, traga o aparelho para a altura dos olhos em vez de baixar a cabeça."],
+  ["Alimentação","Coma devagar e sem tela quando puder. O corpo leva cerca de 20 minutos para sinalizar saciedade."],
+  ["Sono","Quarto escuro, silencioso e mais fresco ajuda a pegar no sono mais rápido."],
+  ["Estresse","Faça uma pausa de 5 minutos fora da tela entre blocos de trabalho. O foco volta melhor depois."],
+  ["Movimento","Prefira escadas em trajetos curtos e estacione um pouco mais longe. Pequenos passos somam no dia."],
+  ["Hidratação","Café e chá contam, mas não substituem a água. Intercale um copo d'água a cada xícara."],
+  ["Olhos","Pisque de propósito ao usar o computador. Na frente da tela piscamos até 60% menos, e os olhos ressecam."],
+  ["Alimentação","Planeje as refeições da semana no domingo. Economiza dinheiro e evita pedir delivery no cansaço."]
+];
+const EXERCISES = [
+  {id:"pescoco", where:"trabalho", name:"Alongamento de pescoço", dur:60, reps:"30 s de cada lado", steps:["Sente-se com a coluna reta.","Incline a cabeça levando a orelha em direção ao ombro.","Segure 30 segundos e troque de lado, sem forçar."]},
+  {id:"ombros", where:"trabalho", name:"Rotação de ombros", dur:45, reps:"10 para trás e 10 para frente", steps:["Braços soltos ao lado do corpo.","Faça círculos grandes com os ombros para trás.","Depois repita para frente, devagar."]},
+  {id:"punhos", where:"trabalho", name:"Alongamento de punhos", dur:60, reps:"20 s cada posição", steps:["Estique um braço à frente com a palma para cima.","Com a outra mão, puxe os dedos para baixo suavemente.","Vire a palma para baixo e puxe a mão em direção ao corpo. Troque de braço."]},
+  {id:"olhos", where:"trabalho", name:"Descanso dos olhos", dur:60, reps:"1 minuto", steps:["Olhe para um ponto distante, de preferência uma janela.","Feche os olhos por 10 segundos e abra.","Movimente os olhos em círculos lentos, 5 vezes para cada lado."]},
+  {id:"torcao", where:"trabalho", name:"Torção na cadeira", dur:40, reps:"20 s de cada lado", steps:["Sente-se na ponta da cadeira, pés no chão.","Gire o tronco para a direita segurando o encosto.","Respire fundo, segure e volte. Repita do outro lado."]},
+  {id:"panturrilha", where:"trabalho", name:"Panturrilha em pé", dur:45, reps:"15 repetições", steps:["Fique em pé atrás da cadeira, apoiando as mãos.","Suba na ponta dos pés e desça devagar.","Ativa a circulação de quem fica muito sentado."]},
+  {id:"agachamento", where:"casa", name:"Agachamento", dur:60, reps:"3 séries de 12", steps:["Pés na largura dos ombros.","Desça como se fosse sentar numa cadeira, joelhos alinhados com os pés.","Suba empurrando o chão. Descanse 30 s entre séries."]},
+  {id:"flexao", where:"casa", name:"Flexão (pode ser com joelhos)", dur:60, reps:"3 séries de 8 a 10", steps:["Mãos um pouco mais abertas que os ombros.","Corpo reto, desça o peito até perto do chão.","Se estiver pesado, apoie os joelhos no chão."]},
+  {id:"prancha", where:"casa", name:"Prancha", dur:30, reps:"3 x 30 segundos", steps:["Apoie antebraços e pontas dos pés.","Corpo alinhado da cabeça aos calcanhares, abdômen firme.","Respire normalmente e não deixe o quadril cair."]},
+  {id:"ponte", where:"casa", name:"Ponte de glúteo", dur:60, reps:"3 séries de 15", steps:["Deite de barriga para cima, joelhos dobrados.","Suba o quadril apertando os glúteos.","Segure 2 segundos no alto e desça devagar."]},
+  {id:"polichinelo", where:"casa", name:"Polichinelo", dur:60, reps:"1 minuto", steps:["Pule abrindo pernas e braços ao mesmo tempo.","Volte fechando.","Bom para aquecer antes dos outros exercícios."]},
+  {id:"afundo", where:"casa", name:"Afundo alternado", dur:60, reps:"3 séries de 10 por perna", steps:["Dê um passo à frente e desça até os dois joelhos ficarem em 90°.","Volte e troque de perna.","Mantenha o tronco reto."]}
+];
+const NEWS = [
+  {name:"InfoMoney", desc:"Mercado e investimentos", url:"https://www.infomoney.com.br/"},
+  {name:"G1 Economia", desc:"Economia no Brasil", url:"https://g1.globo.com/economia/"},
+  {name:"Valor Econômico", desc:"Negócios e finanças", url:"https://valor.globo.com/"},
+  {name:"Folha Mercado", desc:"Economia e consumo", url:"https://www1.folha.uol.com.br/mercado/"},
+  {name:"Estadão Economia", desc:"Economia e negócios", url:"https://www.estadao.com.br/economia/"},
+  {name:"CNN Brasil Economia", desc:"Notícias do dia", url:"https://www.cnnbrasil.com.br/economia/"},
+  {name:"Bloomberg Línea", desc:"América Latina", url:"https://www.bloomberglinea.com.br/"},
+  {name:"Reuters Business", desc:"Mundo, em inglês", url:"https://www.reuters.com/business/"},
+  {name:"Banco Central", desc:"Selic, câmbio e IPCA", url:"https://www.bcb.gov.br/"}
+];
+const CATS_TASK = ["pessoal","trabalho","saúde","casa"];
+const CATS_OUT = ["Moradia","Alimentação","Transporte","Saúde","Lazer","Contas","Educação","Trabalho","Outros"];
+const CATS_IN = ["Salário","Trabalho","Vendas","Outros"];
+const JOB_STATUS = {orcamento:"Orçamento", andamento:"Em andamento", entregue:"Entregue", pago:"Pago"};
+const DAYN = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+/* ---------- state ---------- */
+const DEFAULTS = {
+  rotina: {tasks:[], habits:[]},
+  trabalho: {clients:[], jobs:[], pend:[]},
+  financas: {tx:[], bills:[], goals:[]},
+  config: {alert:{on:true, start:8, end:18, days:[1,2,3,4,5], sound:"sino"}}
+};
+function examples(){
+  const t = today(), m = mkey(t);
+  const c1 = uid(), c2 = uid();
+  return {
+    rotina: {
+      tasks: [
+        {id:uid(), ex:1, title:"Responder orçamentos pendentes", date:t, time:"09:00", prio:"alta", cat:"trabalho", done:false},
+        {id:uid(), ex:1, title:"Pagar conta de luz", date:t, time:"11:00", prio:"media", cat:"pessoal", done:false},
+        {id:uid(), ex:1, title:"Caminhada de 30 minutos", date:t, time:"18:30", prio:"baixa", cat:"saúde", done:false},
+        {id:uid(), ex:1, title:"Organizar arquivos do computador", date:t, time:"", prio:"baixa", cat:"casa", done:true}
+      ],
+      habits: [
+        {id:uid(), ex:1, name:"Beber 2 L de água", log:{[addDays(t,-1)]:true,[addDays(t,-2)]:true}},
+        {id:uid(), ex:1, name:"Alongar no trabalho", log:{[addDays(t,-1)]:true}},
+        {id:uid(), ex:1, name:"Ler 10 páginas", log:{}}
+      ]
+    },
+    trabalho: {
+      clients: [
+        {id:c1, ex:1, name:"Cliente exemplo: Pizzaria", phone:"", notes:"Quer site e cardápio digital"},
+        {id:c2, ex:1, name:"Cliente exemplo: Oficina", phone:"", notes:"Arte para adesivo"}
+      ],
+      jobs: [
+        {id:uid(), ex:1, clientId:c1, title:"Cardápio digital", status:"andamento", value:450, due:addDays(t,5)},
+        {id:uid(), ex:1, clientId:c2, title:"Arte do totem", status:"entregue", value:300, due:addDays(t,-2)}
+      ],
+      pend: [
+        {id:uid(), ex:1, title:"Enviar prévia ao cliente", due:addDays(t,1), done:false}
+      ]
+    },
+    financas: {
+      tx: [
+        {id:uid(), ex:1, type:"in", value:1800, cat:"Trabalho", date:`${m}-02`, desc:"Projeto entregue"},
+        {id:uid(), ex:1, type:"out", value:650, cat:"Moradia", date:`${m}-03`, desc:"Aluguel (exemplo)"},
+        {id:uid(), ex:1, type:"out", value:320, cat:"Alimentação", date:`${m}-03`, desc:"Mercado"},
+        {id:uid(), ex:1, type:"out", value:120, cat:"Transporte", date:`${m}-03`, desc:"Combustível"}
+      ],
+      bills: [
+        {id:uid(), ex:1, name:"Internet", value:99.9, due:addDays(t,3), recurring:true},
+        {id:uid(), ex:1, name:"Conta de luz", value:180, due:t, recurring:true}
+      ],
+      goals: [
+        {id:uid(), ex:1, name:"Reserva de emergência", target:5000, saved:1200}
+      ]
+    }
+  };
+}
+let S = JSON.parse(JSON.stringify(DEFAULTS));
+const UI = {tab:"hoje", date:today(), month:mkey(today()), work:"servicos", fin:"resumo", health:"trabalho", sheet:null};
+
+/* ---------- local cache ---------- */
+let me = null;
+const LS = {
+  key(k){ return "ontrack:" + (me || "anon") + ":" + k; },
+  get(k){ try { const v = localStorage.getItem(LS.key(k)); return v ? JSON.parse(v) : null; } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(LS.key(k), JSON.stringify(v)); } catch(e){} },
+  wipe(){ try { Object.keys(localStorage).filter(k => k.startsWith("ontrack:" + (me || "anon") + ":")).forEach(k => localStorage.removeItem(k)); } catch(e){} }
+};
+const SECS = ["rotina","trabalho","financas","config"];
+function normalize(sec, data){
+  const base = JSON.parse(JSON.stringify(DEFAULTS[sec]));
+  if (!data || typeof data !== "object") return base;
+  for (const k of Object.keys(base)) if (data[k] !== undefined) base[k] = (sec === "config" && k === "alert") ? Object.assign(base.alert, data.alert) : data[k];
+  return base;
+}
+function loadLocal(){
+  S = JSON.parse(JSON.stringify(DEFAULTS));
+  let any = false;
+  for (const s of SECS){ const v = LS.get(s); if (v){ S[s] = normalize(s, v); any = true; } }
+  if (!any){ const ex = examples(); for (const s of ["rotina","trabalho","financas"]) S[s] = ex[s]; }
+  UI.ribbon = LS.get("ribbon") || {};  // per-device record of hourly check-ins {date:[hours]}
+  firedKey = LS.get("firedKey") || "";
+}
+
+/* ---------- remote store (Supabase) ---------- */
+const SB_URL = "https://bsfqbyffkmsylipjobvh.supabase.co";
+const SB_KEY = "sb_publishable_y4hVGrzvMNUVmacENFHHxA_TNGg_W_B";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+let mode = "local", syncMsg = "", userEmail = "", channel = null, started = false;
+const dirty = {}, writing = {}, tmr = {};
+function persist(sec){
+  LS.set(sec, S[sec]);
+  dirty[sec] = true;
+  clearTimeout(tmr[sec]);
+  tmr[sec] = setTimeout(() => flush(sec), 700);
+}
+async function flush(sec){
+  if (!me){ dirty[sec] = false; return; }
+  if (writing[sec]){ tmr[sec] = setTimeout(() => flush(sec), 500); return; }
+  writing[sec] = true; dirty[sec] = false;
+  try {
+    const {error} = await sb.from("user_data").upsert({user_id:me, section:sec, data:JSON.parse(JSON.stringify(S[sec])), updated_at:new Date().toISOString()});
+    if (error) throw error;
+    if (syncMsg){ syncMsg = ""; renderSync(); }
+  } catch(e){ dirty[sec] = true; syncMsg = "Sem internet agora. Suas mudanças ficam neste aparelho e sobem quando a conexão voltar."; renderSync(); }
+  finally { writing[sec] = false; }
+}
+function flushAll(){ for (const s of SECS) if (dirty[s]) flush(s); }
+window.addEventListener("online", flushAll);
+async function pull(){
+  if (!me) return;
+  const {data, error} = await sb.from("user_data").select("section,data").eq("user_id", me);
+  if (error){ syncMsg = "Não consegui buscar seus dados agora. Mostrando o que está salvo neste aparelho."; renderSync(); return; }
+  let changed = false;
+  for (const row of data || []){
+    if (!SECS.includes(row.section) || dirty[row.section] || writing[row.section]) continue;
+    S[row.section] = normalize(row.section, row.data); LS.set(row.section, S[row.section]); changed = true;
+  }
+  syncMsg = ""; mode = "db";
+  if (changed || true) render();
+}
+function listen(){
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel("ud-" + me).on("postgres_changes", {event:"*", schema:"public", table:"user_data", filter:"user_id=eq." + me}, payload => {
+    const row = payload.new; if (!row || !row.section || dirty[row.section] || writing[row.section]) return;
+    S[row.section] = normalize(row.section, row.data); LS.set(row.section, S[row.section]); render();
+  }).subscribe();
+}
+async function startSession(session){
+  me = session.user.id; userEmail = session.user.email || "";
+  loadLocal();
+  $("#auth").hidden = true; $("#splash").hidden = true;
+  render();
+  await pull();
+  listen();
+  if (!started){ started = true; tick(); setInterval(tick, 15000); }
+}
+async function endSession(){
+  if (channel){ sb.removeChannel(channel); channel = null; }
+  LS.wipe(); me = null; userEmail = ""; mode = "local";
+  S = JSON.parse(JSON.stringify(DEFAULTS));
+  closeModal(); showAuth("login");
+}
+
+/* ---------- auth screen ---------- */
+let authMode = "login";
+function showAuth(m, msg, kind){
+  authMode = m || authMode;
+  const titles = {login:"Entrar", signup:"Criar conta", reset:"Recuperar senha", newpass:"Nova senha"};
+  const el = $("#auth");
+  el.innerHTML = `<form class="auth-box" id="authForm" novalidate>
+    <div class="auth-brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="var(--accent)"/><path d="M7 22h20" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round"/><path d="M11 22a6 6 0 0 1 12 0" fill="var(--sun)"/><path d="M17 8v3M9.5 11.5l2 2M24.5 11.5l-2 2" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg><h1>On Track</h1></div>
+    <p class="auth-lead">Rotina, trabalho e finanças num lugar só, com um lembrete a cada hora para você não perder o fio do dia.</p>
+    <div class="card">
+      <h2 style="font-size:18px">${titles[authMode]}</h2>
+      ${msg ? `<p class="auth-msg ${kind||"err"}">${esc(msg)}</p>` : ""}
+      ${authMode !== "newpass" ? `<div class="field"><label for="au_email">E-mail</label><input id="au_email" type="email" autocomplete="email" inputmode="email" required></div>` : ""}
+      ${authMode !== "reset" ? `<div class="field"><label for="au_pass">${authMode==="newpass"?"Nova senha":"Senha"}</label><input id="au_pass" type="password" autocomplete="${authMode==="login"?"current-password":"new-password"}" minlength="6" required></div>` : ""}
+      <button type="submit" class="btn primary" id="au_go">${{login:"Entrar", signup:"Criar conta grátis", reset:"Enviar link por e-mail", newpass:"Salvar nova senha"}[authMode]}</button>
+      ${authMode === "login" ? `<button type="button" class="btn ghost sm" data-auth="reset">Esqueci minha senha</button>` : ""}
+    </div>
+    <div class="auth-switch">${authMode === "login" ? `Ainda não tem conta? <button type="button" data-auth="signup">Criar conta</button>` : `Já tem conta? <button type="button" data-auth="login">Entrar</button>`}</div>
+  </form>`;
+  el.hidden = false; $("#splash").hidden = true;
+  const f = el.querySelector("input"); if (f) setTimeout(() => f.focus(), 50);
+}
+const AUTH_ERR = m => {
+  m = String(m || "");
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Toque em Entrar.";
+  if (/Password should be at least/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (/rate limit/i.test(m)) return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Sem conexão com a internet.";
+  return "Não deu certo: " + m;
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-auth]"); if (b) showAuth(b.dataset.auth); });
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "authForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const email = ($("#au_email") || {}).value?.trim(), pass = ($("#au_pass") || {}).value || "";
+  const btn = $("#au_go"); btn.disabled = true; const old = btn.textContent; btn.textContent = "Aguarde…";
+  try {
+    if (authMode !== "newpass" && !/^\S+@\S+\.\S+$/.test(email || "")) throw new Error("Digite um e-mail válido.");
+    if (authMode !== "reset" && pass.length < 6) throw new Error("Password should be at least 6");
+    const redirect = location.origin + location.pathname;
+    if (authMode === "login"){ const {error} = await sb.auth.signInWithPassword({email, password:pass}); if (error) throw error; }
+    else if (authMode === "signup"){
+      const {data, error} = await sb.auth.signUp({email, password:pass, options:{emailRedirectTo:redirect}}); if (error) throw error;
+      if (!data.session) return showAuth("login", "Conta criada! Enviamos um link de confirmação para " + email + ". Abra o e-mail, confirme e depois entre aqui.", "ok");
+    }
+    else if (authMode === "reset"){ const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo:redirect}); if (error) throw error; return showAuth("login", "Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.", "ok"); }
+    else if (authMode === "newpass"){ const {error} = await sb.auth.updateUser({password:pass}); if (error) throw error; toast("Senha atualizada"); $("#auth").hidden = true; }
+  } catch(err){ showAuth(authMode, err.message === "Digite um e-mail válido." ? err.message : AUTH_ERR(err.message)); }
+  finally { if (btn.isConnected){ btn.disabled = false; btn.textContent = old; } }
+}, true);
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY"){ if (session) startSession(session); showAuth("newpass"); return; }
+  if (event === "SIGNED_OUT"){ if (me) endSession(); else showAuth("login"); return; }
+  if (session && session.user && session.user.id !== me){ setTimeout(() => startSession(session), 0); }
+  else if (!session && event === "INITIAL_SESSION") showAuth("login");
+});
+function accountForm(){
+  showModal(`<div class="sheet">
+    <div class="sheet-h"><h2>Minha conta</h2><button class="btn ghost" data-act="close">Fechar</button></div>
+    <div class="note">Conectado como <b>${esc(userEmail)}</b>. Seus dados ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.</div>
+    ${installHint()}
+    <div class="actions"><button class="btn" data-act="acc-pass">Trocar senha</button><button class="btn danger" data-act="logout">Sair</button></div>
+  </div>`);
+}
+function installHint(){
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) return `<div class="note">App instalado nesta tela inicial.</div>`;
+  if (deferredInstall) return `<button class="btn primary" data-act="install">Instalar o app neste aparelho</button>`;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<div class="note"><b>Instale na tela inicial:</b> ${ios ? "no Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>." : "no menu do navegador (⋮), toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>."}</div>`;
+}
+let deferredInstall = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
+
+/* ---------- derived ---------- */
+const hasExamples = () => ["rotina","trabalho","financas"].some(s => Object.values(S[s]).some(arr => Array.isArray(arr) && arr.some(x => x.ex)));
+function clearExamples(){
+  for (const s of ["rotina","trabalho","financas"]){ for (const k of Object.keys(S[s])) if (Array.isArray(S[s][k])) S[s][k] = S[s][k].filter(x => !x.ex); persist(s); }
+  toast("Exemplos removidos. O app é todo seu."); render();
+}
+const tasksOn = k => S.rotina.tasks.filter(t => t.date === k).sort((a,b) => (a.done - b.done) || ((a.time||"99") > (b.time||"99") ? 1 : -1));
+const pendingToday = () => tasksOn(today()).filter(t => !t.done);
+function nextTask(){
+  const now = new Date(), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const p = pendingToday();
+  return p.find(t => t.time && t.time >= hm) || p.find(t => !t.time) || p[0] || null;
+}
+function monthTx(m){ return S.financas.tx.filter(t => t.date && t.date.startsWith(m)); }
+function monthSum(m){ const tx = monthTx(m); const inn = tx.filter(t => t.type==="in").reduce((a,t)=>a+num(t.value),0); const out = tx.filter(t => t.type==="out").reduce((a,t)=>a+num(t.value),0); return {inn, out, bal: inn-out}; }
+function streak(h){
+  let k = today(), n = 0;
+  if (!h.log[k]) k = addDays(k, -1);
+  while (h.log[k]){ n++; k = addDays(k, -1); }
+  return n;
+}
+const clientName = id => (S.trabalho.clients.find(c => c.id === id) || {}).name || "Sem cliente";
+const tipOfDay = () => { const d = parseD(today()); const start = new Date(d.getFullYear(),0,0); const doy = Math.floor((d - start)/86400000); return TIPS[doy % TIPS.length]; };
+
+/* ---------- alert engine ---------- */
+let audioCtx = null;
+function unlockAudio(){ try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch(e){} }
+document.addEventListener("pointerdown", unlockAudio, {once:false, passive:true});
+function playSound(kind){
+  unlockAudio(); if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const tone = (freq, start, dur, type="sine", vol=.35) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0+start); g.gain.exponentialRampToValueAtTime(vol, t0+start+.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+start+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t0+start); o.stop(t0+start+dur+.05);
+  };
+  if (kind === "digital"){ [0,.18,.36, .9,1.08,1.26].forEach(s => tone(1250, s, .12, "square", .12)); }
+  else if (kind === "suave"){ tone(523, 0, 1.2, "sine", .25); tone(659, .35, 1.4, "sine", .22); tone(784, .7, 1.8, "sine", .2); }
+  else { [0, .9].forEach(s => { tone(880, s, 1.6); tone(1320, s, 1.2, "sine", .15); tone(1760, s, .6, "sine", .07); }); }
+}
+const A = () => S.config.alert;
+function inWindow(d){ const a = A(); return a.on && a.days.includes(d.getDay()) && d.getHours() >= a.start && d.getHours() <= a.end; }
+function nextAlertTime(){
+  const a = A(); if (!a.on || !a.days.length) return null;
+  const d = new Date(); d.setMinutes(0,0,0); d.setHours(d.getHours()+1);
+  for (let i = 0; i < 24*8; i++){ if (inWindow(d)) return d; d.setHours(d.getHours()+1); }
+  return null;
+}
+let firedKey = "";
+function tick(){
+  const d = new Date();
+  const key = `${dkey(d)}T${d.getHours()}`;
+  if (d.getMinutes() < 5 && inWindow(d) && firedKey !== key){ firedKey = key; LS.set("firedKey", key); fireAlert(d.getHours()); }
+  renderClock();
+}
+async function sysNotify(title, body){
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const opts = {body, icon:"icon-192.png", badge:"icon-192.png", tag:"ontrack-hourly", renotify:true, vibrate:[300,150,300]};
+    if (reg) reg.showNotification(title, opts); else new Notification(title, opts);
+  } catch(e){}
+}
+function fireAlert(hour){
+  playSound(A().sound);
+  { const p = pendingToday(), n = nextTask(); sysNotify(`On Track · ${pad(hour)}:00`, p.length ? `${p.length} tarefa${p.length>1?"s":""} pendente${p.length>1?"s":""}${n ? ". Próxima: " + n.title : ""}` : "Hora de olhar seu dia e beber água."); }
+  try { if (navigator.vibrate) navigator.vibrate([300,150,300]); } catch(e){}
+  flashTitle();
+  const p = pendingToday(), n = nextTask();
+  showModal(`<div class="alert-box" role="alertdialog" aria-labelledby="alT">
+    <div class="eyebrow">Alerta das ${hour}h</div>
+    <div class="big num">${pad(hour)}:00</div>
+    <h2 id="alT">Hora de olhar seu dia</h2>
+    <p class="muted" style="margin:0">${p.length ? `Você tem <b>${p.length}</b> tarefa${p.length>1?"s":""} pendente${p.length>1?"s":""} hoje.` : "Nenhuma tarefa pendente hoje. Bom trabalho!"}</p>
+    ${n ? `<div class="note" style="text-align:left"><b>Próxima:</b> ${esc(n.title)}${n.time ? ` · ${esc(n.time)}` : ""}</div>` : ""}
+    <p class="small muted" style="margin:0">Aproveite para levantar e beber água.</p>
+    <div class="actions" style="justify-content:center"><button class="btn primary" data-act="ack" data-h="${hour}">Vi, vamos lá</button></div>
+  </div>`, true);
+}
+let flashT = null;
+function flashTitle(){ clearInterval(flashT); let i = 0; flashT = setInterval(() => { document.title = i++ % 2 ? "On Track" : "⏰ Hora de olhar seu dia"; if (i > 40){ clearInterval(flashT); document.title = "On Track"; } }, 1000); }
+function ackHour(h){
+  const k = today(); const arr = UI.ribbon[k] || []; if (!arr.includes(h)) arr.push(h); UI.ribbon = {[k]: arr}; LS.set("ribbon", UI.ribbon);
+  clearInterval(flashT); document.title = "On Track";
+}
+let wakeLock = null;
+async function toggleWake(on){
+  try {
+    if (on){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; render(); }); toast("Tela vai ficar ligada enquanto o app estiver aberto."); }
+    else if (wakeLock){ await wakeLock.release(); wakeLock = null; }
+  } catch(e){ toast("Este aparelho não deixou manter a tela ligada."); }
+  render();
+}
+
+/* ---------- rendering ---------- */
+function renderTabs(){
+  $("#tabs").innerHTML = TABS.map(t => `<button data-tab="${t.id}" ${UI.tab===t.id?'aria-current="page"':""}>${t.icon}<span>${t.label}</span></button>`).join("");
+}
+function renderHeader(){
+  $("#hdrDate").textContent = cap(fmtDay(today()));
+  $("#alertDot").hidden = !A().on;
+}
+function renderClock(){
+  const el = document.getElementById("clock"); if (!el) return;
+  const d = new Date(); el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const nx = document.getElementById("nextAl"); if (nx) nx.innerHTML = nextAlertHTML();
+}
+function nextAlertHTML(){
+  const a = A();
+  if (!a.on) return `Alertas desligados<span>Toque no sino para ligar</span>`;
+  const n = nextAlertTime(); if (!n) return `Sem alertas programados<span>Escolha os dias no sino</span>`;
+  const mins = Math.round((n - new Date())/60000);
+  const same = dkey(n) === today();
+  const when = same ? `às ${pad(n.getHours())}:00` : `${cap(n.toLocaleDateString("pt-BR",{weekday:"short"}).replace(".",""))} às ${pad(n.getHours())}:00`;
+  return `Próximo alerta ${when}<span>${same ? (mins <= 1 ? "em instantes" : `em ${mins} min`) : "fora do horário de hoje"}</span>`;
+}
+function ribbonHTML(){
+  const a = A(), d = new Date(), h = d.getHours(), k = today();
+  const hours = []; for (let i = a.start; i <= a.end; i++) hours.push(i);
+  const seen = (UI.ribbon[k] || []);
+  const active = a.on && a.days.includes(d.getDay());
+  const cells = hours.map(x => {
+    let cls = "";
+    if (seen.includes(x)) cls = "seen";
+    else if (active && x === h) cls = "now";
+    else if (active && x < h) cls = "missed";
+    return `<div class="hr ${cls}" title="${x}h"><i></i><b class="num">${x}</b></div>`;
+  }).join("");
+  return `<div class="ribbon" style="grid-template-columns:repeat(${hours.length},minmax(0,1fr))" aria-label="Alertas de hoje, das ${a.start}h às ${a.end}h">${cells}</div>
+  <div class="ribbon-legend"><em>Visto</em><em class="l2">Passou</em><em class="l3">Agora</em></div>`;
+}
+function renderSync(){
+  const el = document.getElementById("sync"); if (!el) return;
+  el.textContent = syncMsg || (mode === "db" ? "Tudo salvo na nuvem." : "Conectando…");
+}
+function taskRow(t, showDate){
+  return `<div class="row ${t.done?"done":""}">
+    <span class="prio-bar ${t.prio}"></span>
+    <button class="check ${t.done?"on":""}" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done?"Desmarcar":"Concluir"} ${esc(t.title)}">${I.check}</button>
+    <div class="main"><div class="t">${esc(t.title)}</div><div class="s">${t.time?`<span class="num">${esc(t.time)}</span>`:""}${showDate?`<span>${fmtShort(t.date)}</span>`:""}<span>${esc(t.cat)}</span>${t.ex?'<span class="pill">exemplo</span>':""}</div></div>
+    <button class="more" data-act="task-edit" data-id="${t.id}" aria-label="Editar tarefa">${I.dots}</button>
+  </div>`;
+}
+function billStatus(b){
+  const n = daysUntil(b.due);
+  if (n < 0) return `<span class="pill late">Atrasada ${-n}d</span>`;
+  if (n === 0) return `<span class="pill media">Vence hoje</span>`;
+  return `<span class="pill">em ${n} dia${n>1?"s":""}</span>`;
+}
+
+function viewHoje(){
+  const t = today(), p = tasksOn(t), pend = p.filter(x => !x.done);
+  const ms = monthSum(mkey(t));
+  const bills = S.financas.bills.filter(b => daysUntil(b.due) <= 7).sort((a,b) => a.due > b.due ? 1 : -1);
+  const tip = tipOfDay();
+  const habits = S.rotina.habits;
+  const d = new Date(); const hi = d.getHours();
+  const greet = hi < 12 ? "Bom dia" : hi < 18 ? "Boa tarde" : "Boa noite";
+  return `
+  ${hasExamples() ? `<div class="banner"><p>Você está vendo <b>dados de exemplo</b> para conhecer o app. Quando quiser, limpe e comece com os seus.</p><button class="btn sm" data-act="clear-ex">Limpar exemplos</button></div>` : ""}
+  <section class="card ribbon-card">
+    <div class="ribbon-top">
+      <div><div class="eyebrow">${greet}</div><div class="clock num" id="clock">--:--</div></div>
+      <div class="next" id="nextAl">${nextAlertHTML()}</div>
+    </div>
+    ${ribbonHTML()}
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>Tarefas de hoje</h2><span class="pill acc num">${pend.length} pendente${pend.length===1?"":"s"}</span></div>
+    <div class="list">${p.length ? p.map(x => taskRow(x)).join("") : `<div class="empty">Nada para hoje ainda. Toque no + para adicionar uma tarefa.</div>`}</div>
+  </section>
+
+  ${habits.length ? `<section class="card"><div class="card-h"><h2>Hábitos</h2><button class="btn ghost sm" data-goto="rotina">Ver todos</button></div>
+    <div class="habits">${habits.map(h => habitBtn(h, t)).join("")}</div></section>` : ""}
+
+  <section class="card">
+    <div class="card-h"><h2>Dinheiro em ${cap(parseD(t).toLocaleDateString("pt-BR",{month:"long"}))}</h2><button class="btn ghost sm" data-goto="financas">Abrir</button></div>
+    <div class="stats">
+      <div class="stat"><div class="eyebrow">Entrou</div><strong class="num pos">${money(ms.inn)}</strong></div>
+      <div class="stat"><div class="eyebrow">Saiu</div><strong class="num neg">${money(ms.out)}</strong></div>
+      <div class="stat"><div class="eyebrow">Saldo</div><strong class="num ${ms.bal>=0?"pos":"neg"}">${money(ms.bal)}</strong></div>
+    </div>
+    <div class="eyebrow" style="margin-top:14px">Contas nos próximos 7 dias</div>
+    <div class="list">${bills.length ? bills.map(b => `<div class="row"><div class="main"><div class="t">${esc(b.name)}</div><div class="s">${fmtShort(b.due)} ${billStatus(b)}</div></div><span class="amt num">${money(b.value)}</span><button class="btn sm" data-act="bill-pay" data-id="${b.id}">Paguei</button></div>`).join("") : `<div class="empty">Nenhuma conta vencendo esta semana.</div>`}</div>
+  </section>
+
+  <section class="card tip"><div class="eyebrow">Dica de saúde · ${esc(tip[0])}</div><p>${esc(tip[1])}</p></section>
+
+  <section class="card">
+    <div class="card-h"><h2>Notícias de economia</h2></div>
+    <p class="small muted" style="margin:0 0 10px">Abra as manchetes do dia direto nos principais portais.</p>
+    <div class="news">${NEWS.slice(0,6).map(newsLink).join("")}</div>
+  </section>
+  <p class="sync" id="sync"></p>`;
+}
+const newsLink = n => `<a href="${n.url}" target="_blank" rel="noopener noreferrer"><b>${esc(n.name)}</b><span>${esc(n.desc)}</span></a>`;
+function habitBtn(h, k){
+  const on = !!h.log[k], s = streak(h);
+  return `<button class="habit ${on?"on":""}" data-act="habit-toggle" data-id="${h.id}" aria-pressed="${on}"><b>${esc(h.name)}</b><span>${on?"Feito hoje":"Toque para marcar"} · ${s} dia${s===1?"":"s"} seguido${s===1?"":"s"}</span></button>`;
+}
+
+function viewRotina(){
+  const k = UI.date, list = tasksOn(k), isToday = k === today();
+  const label = isToday ? "Hoje" : k === addDays(today(),1) ? "Amanhã" : k === addDays(today(),-1) ? "Ontem" : cap(fmtDay(k,{weekday:"short", day:"numeric", month:"short"}).replace(".",""));
+  const done = list.filter(t => t.done).length;
+  return `
+  <section class="card">
+    <div class="datenav">
+      <button class="iconbtn" data-act="day" data-n="-1" aria-label="Dia anterior">${I.left}</button>
+      <div style="flex:1;text-align:center"><h2 style="font-size:17px">${label}</h2><div class="small muted">${cap(fmtDay(k))}</div></div>
+      <button class="iconbtn" data-act="day" data-n="1" aria-label="Próximo dia">${I.right}</button>
+    </div>
+    ${!isToday ? `<div style="text-align:center;margin-top:8px"><button class="btn ghost sm" data-act="day-today">Voltar para hoje</button></div>` : ""}
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Tarefas</h2><span class="small muted num">${done}/${list.length} feitas</span></div>
+    <div class="list">${list.length ? list.map(x => taskRow(x)).join("") : `<div class="empty">Nenhuma tarefa neste dia.</div>`}</div>
+    <div style="margin-top:10px"><button class="btn primary sm" data-act="task-new">+ Nova tarefa</button></div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Hábitos diários</h2><button class="btn ghost sm" data-act="habit-new">+ Hábito</button></div>
+    ${S.rotina.habits.length ? `<div class="habits">${S.rotina.habits.map(h => habitBtn(h, k)).join("")}</div>
+    <div class="list" style="margin-top:8px">${S.rotina.habits.map(h => `<div class="row"><div class="main"><div class="s">${esc(h.name)}</div></div><button class="btn ghost sm" data-act="habit-edit" data-id="${h.id}">Editar</button></div>`).join("")}</div>`
+      : `<div class="empty">Crie hábitos como "beber água" ou "alongar" e marque todo dia.</div>`}
+  </section>`;
+}
+
+function viewTrabalho(){
+  const sub = UI.work, W = S.trabalho;
+  const toReceive = W.jobs.filter(j => j.status !== "pago").reduce((a,j)=>a+num(j.value),0);
+  const paidMonth = W.jobs.filter(j => j.status === "pago" && (j.paidOn||"").startsWith(mkey(today()))).reduce((a,j)=>a+num(j.value),0);
+  const active = W.jobs.filter(j => j.status === "andamento" || j.status === "orcamento").length;
+  let body = "";
+  if (sub === "servicos"){
+    const order = {andamento:0, orcamento:1, entregue:2, pago:3};
+    const jobs = [...W.jobs].sort((a,b) => order[a.status]-order[b.status] || ((a.due||"9") > (b.due||"9") ? 1 : -1));
+    body = `<section class="card"><div class="card-h"><h2>Serviços e projetos</h2><button class="btn primary sm" data-act="job-new">+ Serviço</button></div>
+      <div class="list">${jobs.length ? jobs.map(j => {
+        const late = j.due && j.status !== "pago" && j.status !== "entregue" && daysUntil(j.due) < 0;
+        return `<div class="row"><div class="main"><div class="t">${esc(j.title)}</div><div class="s"><span>${esc(clientName(j.clientId))}</span>${j.due?`<span>prazo ${fmtShort(j.due)}</span>`:""}<span class="pill ${j.status==="pago"?"ok":j.status==="andamento"?"acc":j.status==="entregue"?"media":""}">${JOB_STATUS[j.status]}</span>${late?'<span class="pill late">Atrasado</span>':""}${j.ex?'<span class="pill">exemplo</span>':""}</div></div>
+        <span class="amt num">${money(j.value)}</span><button class="more" data-act="job-edit" data-id="${j.id}" aria-label="Editar serviço">${I.dots}</button></div>`;
+      }).join("") : `<div class="empty">Cadastre o primeiro serviço com valor e prazo.</div>`}</div></section>`;
+  } else if (sub === "clientes"){
+    body = `<section class="card"><div class="card-h"><h2>Clientes</h2><button class="btn primary sm" data-act="client-new">+ Cliente</button></div>
+      <div class="list">${W.clients.length ? W.clients.map(c => {
+        const jobs = W.jobs.filter(j => j.clientId === c.id), total = jobs.reduce((a,j)=>a+num(j.value),0);
+        const phone = String(c.phone||"").replace(/\D/g,"");
+        return `<div class="row"><div class="main"><div class="t">${esc(c.name)}</div><div class="s">${c.phone?`<span class="num">${esc(c.phone)}</span>`:""}<span>${jobs.length} serviço${jobs.length===1?"":"s"} · ${money(total)}</span></div>${c.notes?`<div class="s">${esc(c.notes)}</div>`:""}</div>
+        ${phone.length >= 10 ? `<a class="btn sm" href="https://wa.me/${phone.length<=11?"55"+phone:phone}" target="_blank" rel="noopener noreferrer" aria-label="Abrir WhatsApp">${I.wa}</a>` : ""}
+        <button class="more" data-act="client-edit" data-id="${c.id}" aria-label="Editar cliente">${I.dots}</button></div>`;
+      }).join("") : `<div class="empty">Nenhum cliente ainda.</div>`}</div></section>`;
+  } else {
+    const pend = [...W.pend].sort((a,b) => (a.done-b.done) || ((a.due||"9") > (b.due||"9") ? 1 : -1));
+    body = `<section class="card"><div class="card-h"><h2>Pendências</h2><button class="btn primary sm" data-act="pend-new">+ Pendência</button></div>
+      <div class="list">${pend.length ? pend.map(p => `<div class="row ${p.done?"done":""}"><button class="check ${p.done?"on":""}" data-act="pend-toggle" data-id="${p.id}" aria-label="Concluir">${I.check}</button>
+        <div class="main"><div class="t">${esc(p.title)}</div><div class="s">${p.due?`<span>${fmtShort(p.due)}</span>${!p.done && daysUntil(p.due)<0?'<span class="pill late">Atrasada</span>':""}`:""}</div></div>
+        <button class="more" data-act="pend-edit" data-id="${p.id}" aria-label="Editar">${I.dots}</button></div>`).join("") : `<div class="empty">Sem pendências de trabalho.</div>`}</div></section>`;
+  }
+  return `
+  <section class="card"><div class="stats">
+    <div class="stat"><div class="eyebrow">A receber</div><strong class="num">${money(toReceive)}</strong></div>
+    <div class="stat"><div class="eyebrow">Recebido no mês</div><strong class="num pos">${money(paidMonth)}</strong></div>
+    <div class="stat"><div class="eyebrow">Ativos</div><strong class="num">${active}</strong></div>
+  </div></section>
+  <div class="seg" role="group" aria-label="Trabalho">${[["servicos","Serviços"],["clientes","Clientes"],["pend","Pendências"]].map(([id,l]) => `<button data-act="work-sub" data-v="${id}" aria-pressed="${sub===id}">${l}</button>`).join("")}</div>
+  ${body}`;
+}
+
+function viewFinancas(){
+  const sub = UI.fin, m = UI.month, ms = monthSum(m);
+  const monthLabel = cap(new Date(Number(m.slice(0,4)), Number(m.slice(5,7))-1, 1).toLocaleDateString("pt-BR",{month:"long", year:"numeric"}));
+  let body = "";
+  if (sub === "resumo"){
+    const byCat = {}; monthTx(m).filter(t => t.type==="out").forEach(t => byCat[t.cat] = (byCat[t.cat]||0) + num(t.value));
+    const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]); const maxC = cats.length ? cats[0][1] : 1;
+    const maxIO = Math.max(ms.inn, ms.out, 1);
+    body = `<section class="card"><div class="card-h"><h2>Entradas x saídas</h2></div>
+      <div class="bars">
+        <div class="bar-row"><span class="lbl">Entradas</span><div class="track"><div class="fill in" style="width:${ms.inn/maxIO*100}%"></div></div><span class="num">${money(ms.inn)}</span></div>
+        <div class="bar-row"><span class="lbl">Saídas</span><div class="track"><div class="fill out" style="width:${ms.out/maxIO*100}%"></div></div><span class="num">${money(ms.out)}</span></div>
+      </div></section>
+      <section class="card"><div class="card-h"><h2>Gastos por categoria</h2></div>
+      ${cats.length ? `<div class="bars">${cats.map(([c,v]) => `<div class="bar-row"><span class="lbl">${esc(c)}</span><div class="track"><div class="fill" style="width:${v/maxC*100}%"></div></div><span class="num">${money(v)}</span></div>`).join("")}</div>` : `<div class="empty">Sem gastos lançados neste mês.</div>`}
+      </section>`;
+  } else if (sub === "lanc"){
+    const tx = monthTx(m).sort((a,b) => a.date < b.date ? 1 : -1);
+    body = `<section class="card"><div class="card-h"><h2>Lançamentos</h2><div style="display:flex;gap:6px"><button class="btn sm" data-act="tx-new" data-type="in">+ Entrada</button><button class="btn primary sm" data-act="tx-new" data-type="out">+ Gasto</button></div></div>
+      <div class="list">${tx.length ? tx.map(t => `<div class="row"><div class="main"><div class="t">${esc(t.desc || t.cat)}</div><div class="s"><span>${fmtShort(t.date)}</span><span>${esc(t.cat)}</span>${t.ex?'<span class="pill">exemplo</span>':""}</div></div><span class="amt num ${t.type==="in"?"pos":"neg"}">${t.type==="in"?"+":"−"} ${money(t.value)}</span><button class="more" data-act="tx-edit" data-id="${t.id}" aria-label="Editar lançamento">${I.dots}</button></div>`).join("") : `<div class="empty">Nenhum lançamento neste mês.</div>`}</div></section>`;
+  } else if (sub === "contas"){
+    const bills = [...S.financas.bills].sort((a,b) => a.due > b.due ? 1 : -1);
+    const tot = bills.filter(b => mkey(b.due) <= m).reduce((a,b)=>a+num(b.value),0);
+    body = `<section class="card"><div class="card-h"><h2>Contas a pagar</h2><button class="btn primary sm" data-act="bill-new">+ Conta</button></div>
+      <p class="small muted" style="margin:-4px 0 8px">Ao marcar "Paguei", o gasto entra nos lançamentos. Contas mensais pulam para o mês seguinte.</p>
+      <div class="list">${bills.length ? bills.map(b => `<div class="row"><div class="main"><div class="t">${esc(b.name)}</div><div class="s"><span>${fmtShort(b.due)}</span>${billStatus(b)}${b.recurring?'<span class="pill acc">mensal</span>':""}${b.ex?'<span class="pill">exemplo</span>':""}</div></div><span class="amt num">${money(b.value)}</span><button class="btn sm" data-act="bill-pay" data-id="${b.id}">Paguei</button><button class="more" data-act="bill-edit" data-id="${b.id}" aria-label="Editar conta">${I.dots}</button></div>`).join("") : `<div class="empty">Nenhuma conta cadastrada.</div>`}</div>
+      ${bills.length ? `<p class="small muted num" style="margin:10px 0 0">Em aberto até ${monthLabel.toLowerCase()}: <b>${money(tot)}</b></p>` : ""}</section>`;
+  } else {
+    body = `<section class="card"><div class="card-h"><h2>Metas de economia</h2><button class="btn primary sm" data-act="goal-new">+ Meta</button></div>
+      ${S.financas.goals.length ? S.financas.goals.map(g => { const pct = Math.min(100, num(g.saved)/Math.max(num(g.target),1)*100); return `<div class="goal">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b>${esc(g.name)}</b><span class="small muted num">${Math.round(pct)}%</span></div>
+        <div class="track"><div class="fill in" style="width:${pct}%"></div></div>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span class="small muted num">${money(g.saved)} de ${money(g.target)}</span><div style="display:flex;gap:6px"><button class="btn sm" data-act="goal-add" data-id="${g.id}">+ Guardar</button><button class="more" data-act="goal-edit" data-id="${g.id}" aria-label="Editar meta">${I.dots}</button></div></div>
+      </div>`; }).join("") : `<div class="empty">Crie uma meta, como reserva de emergência ou viagem.</div>`}</section>`;
+  }
+  return `
+  <section class="card">
+    <div class="datenav"><button class="iconbtn" data-act="month" data-n="-1" aria-label="Mês anterior">${I.left}</button><h2>${monthLabel}</h2><button class="iconbtn" data-act="month" data-n="1" aria-label="Próximo mês">${I.right}</button></div>
+    <div class="stats" style="margin-top:12px">
+      <div class="stat"><div class="eyebrow">Entrou</div><strong class="num pos">${money(ms.inn)}</strong></div>
+      <div class="stat"><div class="eyebrow">Saiu</div><strong class="num neg">${money(ms.out)}</strong></div>
+      <div class="stat"><div class="eyebrow">Saldo</div><strong class="num ${ms.bal>=0?"pos":"neg"}">${money(ms.bal)}</strong></div>
+    </div>
+  </section>
+  <div class="seg" role="group" aria-label="Finanças">${[["resumo","Resumo"],["lanc","Lançamentos"],["contas","Contas"],["metas","Metas"]].map(([id,l]) => `<button data-act="fin-sub" data-v="${id}" aria-pressed="${sub===id}">${l}</button>`).join("")}</div>
+  ${body}`;
+}
+
+function viewSaude(){
+  const tip = tipOfDay(), w = UI.health;
+  const list = EXERCISES.filter(e => e.where === w);
+  return `
+  <section class="card tip"><div class="eyebrow">Dica do dia · ${esc(tip[0])}</div><p>${esc(tip[1])}</p></section>
+  <div class="seg" role="group" aria-label="Onde">${[["trabalho","No trabalho"],["casa","Em casa"]].map(([id,l]) => `<button data-act="health-sub" data-v="${id}" aria-pressed="${w===id}">${l}</button>`).join("")}</div>
+  <section class="card">
+    <div class="card-h"><h2>${w==="trabalho" ? "Pausas na cadeira e na mesa" : "Treino rápido sem equipamento"}</h2></div>
+    ${list.map(e => `<div class="ex"><div class="ex-h"><div><b>${esc(e.name)}</b><div class="small muted">${esc(e.reps)}</div></div><button class="btn sm" data-act="ex-timer" data-id="${e.id}">${I.play} ${e.dur}s</button></div><ol>${e.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`).join("")}
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Mais dicas</h2></div>
+    <div class="list">${TIPS.filter(t => t !== tip).slice(0,6).map(t => `<div class="row"><div class="main"><div class="s"><span class="pill">${esc(t[0])}</span></div><div>${esc(t[1])}</div></div></div>`).join("")}</div>
+  </section>
+  <section class="card">
+    <div class="card-h"><h2>Notícias de economia</h2></div>
+    <div class="news">${NEWS.map(newsLink).join("")}</div>
+  </section>`;
+}
+
+function render(){
+  renderHeader(); renderTabs();
+  const v = {hoje:viewHoje, rotina:viewRotina, trabalho:viewTrabalho, financas:viewFinancas, saude:viewSaude}[UI.tab]();
+  $("#app").innerHTML = `<div class="view">${v}</div>`;
+  $("#fab").hidden = UI.tab === "saude";
+  renderClock(); renderSync();
+}
+
+/* ---------- sheets & forms ---------- */
+function showModal(html, center){
+  $("#layer").innerHTML = `<div class="overlay ${center?"center":""}" data-act="overlay">${html}</div>`;
+  const f = $("#layer").querySelector("input,select,button.primary"); if (f) setTimeout(() => f.focus(), 50);
+}
+function closeModal(){ $("#layer").innerHTML = ""; stopTimer(); }
+function field(f){
+  const id = "f_" + f.name;
+  if (f.type === "select") return `<div class="field"><label for="${id}">${f.label}</label><select id="${id}" name="${f.name}">${f.options.map(o => { const [v,l] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}" ${String(f.value)===String(v)?"selected":""}>${esc(l)}</option>`; }).join("")}</select></div>`;
+  if (f.type === "check") return `<label class="chk"><input type="checkbox" id="${id}" name="${f.name}" ${f.value?"checked":""}> ${f.label}</label>`;
+  if (f.type === "textarea") return `<div class="field"><label for="${id}">${f.label}</label><textarea id="${id}" name="${f.name}">${esc(f.value||"")}</textarea></div>`;
+  const t = f.type === "money" ? `type="text" inputmode="decimal" placeholder="0,00"` : `type="${f.type||"text"}"`;
+  const val = f.type === "money" && f.value !== undefined && f.value !== "" ? String(f.value).replace(".", ",") : (f.value ?? "");
+  return `<div class="field"><label for="${id}">${f.label}</label><input id="${id}" name="${f.name}" ${t} value="${esc(val)}" ${f.required?"required":""} ${f.placeholder?`placeholder="${esc(f.placeholder)}"`:""} autocomplete="off"></div>`;
+}
+let formCtx = null;
+function form(title, fields, onSave, onDelete){
+  formCtx = {onSave, onDelete, fields};
+  const rows = []; for (let i = 0; i < fields.length; i++){ const f = fields[i]; if (f.half && fields[i+1] && fields[i+1].half){ rows.push(`<div class="grid2">${field(f)}${field(fields[i+1])}</div>`); i++; } else rows.push(field(f)); }
+  showModal(`<form class="sheet" id="sheetForm" novalidate>
+    <div class="sheet-h"><h2>${title}</h2><button type="button" class="btn ghost" data-act="close">Fechar</button></div>
+    ${rows.join("")}
+    <p class="small" id="formErr" style="color:var(--bad);margin:0" hidden></p>
+    <div class="actions">${onDelete?`<button type="button" class="btn danger" data-act="form-del" style="margin-right:auto">Excluir</button>`:""}<button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
+  </form>`);
+}
+function readForm(){
+  const out = {}; for (const f of formCtx.fields){ const el = document.getElementById("f_"+f.name); if (!el) continue; out[f.name] = f.type === "check" ? el.checked : f.type === "money" ? numIn(el.value) : f.type === "number" ? Number(el.value) : el.value.trim(); } return out;
+}
+let delArmed = false;
+
+/* entity forms */
+function taskForm(t){
+  const isNew = !t; t = t || {title:"", date:UI.tab==="rotina"?UI.date:today(), time:"", prio:"media", cat:"pessoal"};
+  form(isNew?"Nova tarefa":"Editar tarefa", [
+    {name:"title", label:"O que fazer", value:t.title, required:true, placeholder:"Ex.: ligar para fornecedor"},
+    {name:"date", label:"Dia", type:"date", value:t.date, half:true},
+    {name:"time", label:"Horário (opcional)", type:"time", value:t.time, half:true},
+    {name:"prio", label:"Prioridade", type:"select", value:t.prio, options:[["alta","Alta"],["media","Média"],["baixa","Baixa"]], half:true},
+    {name:"cat", label:"Categoria", type:"select", value:t.cat, options:CATS_TASK, half:true}
+  ], v => {
+    if (!v.title) return "Escreva o que precisa ser feito.";
+    if (!v.date) v.date = today();
+    if (isNew) S.rotina.tasks.push({id:uid(), done:false, ...v}); else Object.assign(t, v);
+    persist("rotina"); toast(isNew?"Tarefa criada":"Tarefa salva");
+  }, isNew ? null : () => { S.rotina.tasks = S.rotina.tasks.filter(x => x !== t); persist("rotina"); });
+}
+function habitForm(h){
+  const isNew = !h; h = h || {name:""};
+  form(isNew?"Novo hábito":"Editar hábito", [{name:"name", label:"Hábito diário", value:h.name, placeholder:"Ex.: beber 2 L de água"}], v => {
+    if (!v.name) return "Dê um nome ao hábito.";
+    if (isNew) S.rotina.habits.push({id:uid(), name:v.name, log:{}}); else h.name = v.name;
+    persist("rotina");
+  }, isNew ? null : () => { S.rotina.habits = S.rotina.habits.filter(x => x !== h); persist("rotina"); });
+}
+function clientForm(c){
+  const isNew = !c; c = c || {name:"", phone:"", notes:""};
+  form(isNew?"Novo cliente":"Editar cliente", [
+    {name:"name", label:"Nome", value:c.name}, {name:"phone", label:"WhatsApp / telefone", type:"tel", value:c.phone, placeholder:"(81) 99999-9999"},
+    {name:"notes", label:"Observações", type:"textarea", value:c.notes}
+  ], v => {
+    if (!v.name) return "Informe o nome do cliente.";
+    if (isNew) S.trabalho.clients.push({id:uid(), ...v}); else Object.assign(c, v);
+    persist("trabalho");
+  }, isNew ? null : () => { S.trabalho.clients = S.trabalho.clients.filter(x => x !== c); persist("trabalho"); });
+}
+function jobForm(j){
+  const isNew = !j; j = j || {title:"", clientId:(S.trabalho.clients[0]||{}).id||"", status:"orcamento", value:"", due:""};
+  const prev = j.status;
+  form(isNew?"Novo serviço":"Editar serviço", [
+    {name:"title", label:"Serviço / projeto", value:j.title, placeholder:"Ex.: site institucional"},
+    {name:"clientId", label:"Cliente", type:"select", value:j.clientId, options:[["","Sem cliente"], ...S.trabalho.clients.map(c => [c.id, c.name])]},
+    {name:"value", label:"Valor (R$)", type:"money", value:j.value, half:true},
+    {name:"due", label:"Prazo", type:"date", value:j.due, half:true},
+    {name:"status", label:"Status", type:"select", value:j.status, options:Object.entries(JOB_STATUS)},
+    ...(isNew || prev !== "pago" ? [{name:"addTx", label:"Quando marcar como Pago, lançar como entrada em Finanças", type:"check", value:true}] : [])
+  ], v => {
+    if (!v.title) return "Dê um nome ao serviço.";
+    const addTx = v.addTx; delete v.addTx;
+    if (isNew){ j = {id:uid(), ...v}; S.trabalho.jobs.push(j); } else Object.assign(j, v);
+    if (v.status === "pago" && prev !== "pago"){
+      j.paidOn = today();
+      if (addTx){ S.financas.tx.push({id:uid(), type:"in", value:num(v.value), cat:"Trabalho", date:today(), desc:`${v.title} · ${clientName(v.clientId)}`}); persist("financas"); }
+    }
+    persist("trabalho");
+  }, isNew ? null : () => { S.trabalho.jobs = S.trabalho.jobs.filter(x => x !== j); persist("trabalho"); });
+}
+function pendForm(p){
+  const isNew = !p; p = p || {title:"", due:""};
+  form(isNew?"Nova pendência":"Editar pendência", [{name:"title", label:"Pendência", value:p.title}, {name:"due", label:"Prazo", type:"date", value:p.due}], v => {
+    if (!v.title) return "Descreva a pendência.";
+    if (isNew) S.trabalho.pend.push({id:uid(), done:false, ...v}); else Object.assign(p, v);
+    persist("trabalho");
+  }, isNew ? null : () => { S.trabalho.pend = S.trabalho.pend.filter(x => x !== p); persist("trabalho"); });
+}
+function txForm(t, type){
+  const isNew = !t; t = t || {type, value:"", cat:type==="in"?"Trabalho":"Alimentação", date:today(), desc:""};
+  form(isNew ? (t.type==="in"?"Nova entrada":"Novo gasto") : "Editar lançamento", [
+    {name:"type", label:"Tipo", type:"select", value:t.type, options:[["out","Gasto"],["in","Entrada"]], half:true},
+    {name:"value", label:"Valor (R$)", type:"money", value:t.value, half:true},
+    {name:"cat", label:"Categoria", type:"select", value:t.cat, options:[...new Set([...(t.type==="in"?CATS_IN:CATS_OUT), ...(t.type==="in"?CATS_OUT:CATS_IN)])], half:true},
+    {name:"date", label:"Data", type:"date", value:t.date, half:true},
+    {name:"desc", label:"Descrição", value:t.desc, placeholder:"Ex.: mercado do mês"}
+  ], v => {
+    if (!(v.value > 0)) return "Informe um valor maior que zero.";
+    if (!v.date) v.date = today();
+    if (isNew) S.financas.tx.push({id:uid(), ...v}); else Object.assign(t, v);
+    persist("financas");
+  }, isNew ? null : () => { S.financas.tx = S.financas.tx.filter(x => x !== t); persist("financas"); });
+}
+function billForm(b){
+  const isNew = !b; b = b || {name:"", value:"", due:today(), recurring:true};
+  form(isNew?"Nova conta":"Editar conta", [
+    {name:"name", label:"Conta", value:b.name, placeholder:"Ex.: aluguel, internet"},
+    {name:"value", label:"Valor (R$)", type:"money", value:b.value, half:true},
+    {name:"due", label:"Vencimento", type:"date", value:b.due, half:true},
+    {name:"recurring", label:"Repete todo mês", type:"check", value:b.recurring}
+  ], v => {
+    if (!v.name) return "Informe o nome da conta."; if (!v.due) return "Escolha o vencimento.";
+    if (isNew) S.financas.bills.push({id:uid(), ...v}); else Object.assign(b, v);
+    persist("financas");
+  }, isNew ? null : () => { S.financas.bills = S.financas.bills.filter(x => x !== b); persist("financas"); });
+}
+function goalForm(g){
+  const isNew = !g; g = g || {name:"", target:"", saved:0};
+  form(isNew?"Nova meta":"Editar meta", [
+    {name:"name", label:"Meta", value:g.name, placeholder:"Ex.: viagem de férias"},
+    {name:"target", label:"Valor alvo (R$)", type:"money", value:g.target, half:true},
+    {name:"saved", label:"Já guardado (R$)", type:"money", value:g.saved, half:true}
+  ], v => {
+    if (!v.name) return "Dê um nome à meta."; if (!(v.target > 0)) return "Informe o valor alvo.";
+    if (isNew) S.financas.goals.push({id:uid(), ...v}); else Object.assign(g, v);
+    persist("financas");
+  }, isNew ? null : () => { S.financas.goals = S.financas.goals.filter(x => x !== g); persist("financas"); });
+}
+function goalAdd(g){
+  form(`Guardar em "${esc(g.name)}"`, [{name:"amt", label:"Quanto guardou agora (R$)", type:"money", value:""}], v => {
+    if (!(v.amt > 0)) return "Informe um valor.";
+    g.saved = num(g.saved) + v.amt; persist("financas"); toast(`${money(v.amt)} guardados`);
+  });
+}
+function alertForm(){
+  const a = A();
+  const hours = []; for (let i = 0; i < 24; i++) hours.push([i, `${pad(i)}:00`]);
+  formCtx = {alert:true};
+  showModal(`<form class="sheet" id="alertForm">
+    <div class="sheet-h"><h2>Alerta de hora em hora</h2><button type="button" class="btn ghost" data-act="close">Fechar</button></div>
+    <label class="chk"><input type="checkbox" id="al_on" ${a.on?"checked":""}> Alertas ligados</label>
+    <div class="grid2">
+      <div class="field"><label for="al_start">Primeiro alerta</label><select id="al_start">${hours.map(([v,l]) => `<option value="${v}" ${a.start===v?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div class="field"><label for="al_end">Último alerta</label><select id="al_end">${hours.map(([v,l]) => `<option value="${v}" ${a.end===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><span style="font-size:13px;font-weight:600;color:var(--muted)">Dias</span><div class="days">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" class="al_day" id="al_d${d}" value="${d}" ${a.days.includes(d)?"checked":""}><span>${DAYN[d]}</span></label>`).join("")}</div></div>
+    <div class="field"><label for="al_sound">Som</label><div style="display:flex;gap:8px"><select id="al_sound" style="flex:1">${[["sino","Sino"],["suave","Suave"],["digital","Digital"]].map(([v,l]) => `<option value="${v}" ${a.sound===v?"selected":""}>${l}</option>`).join("")}</select><button type="button" class="btn" data-act="al-test">Testar alerta</button></div></div>
+    <label class="chk"><input type="checkbox" id="al_wake" ${wakeLock?"checked":""}> Manter a tela ligada (bom para deixar no computador do trabalho)</label>
+    ${"Notification" in window ? (Notification.permission === "granted" ? `<div class="note">Notificações do sistema ativadas neste aparelho.</div>` : Notification.permission === "denied" ? `<div class="note">As notificações foram bloqueadas. Libere nas configurações do navegador para este site.</div>` : `<button type="button" class="btn" data-act="al-notif">Ativar notificações do sistema</button>`) : ""}
+    <div class="note"><b>Como funciona:</b> a cada hora cheia o On Track toca o som e mostra uma notificação, enquanto estiver aberto (mesmo em outra aba ou minimizado no computador). No celular, instale na tela inicial e deixe o app aberto em segundo plano. Se o sistema fechar o app para economizar bateria, o alerta daquela hora não toca. Por isso, no celular, vale ter também um alarme de reforço.</div>
+    <div class="actions"><button type="button" class="btn" data-act="close">Cancelar</button><button type="submit" class="btn primary">Salvar</button></div>
+  </form>`);
+}
+
+/* ---------- exercise timer ---------- */
+let timerI = null, timerLeft = 0, timerRun = false;
+function stopTimer(){ clearInterval(timerI); timerI = null; timerRun = false; }
+function exTimer(e){
+  stopTimer(); timerLeft = e.dur;
+  showModal(`<div class="sheet"><div class="sheet-h"><h2>${esc(e.name)}</h2><button class="btn ghost" data-act="close">Fechar</button></div>
+    <div class="timer num" id="tmr">${fmtT(timerLeft)}</div><p class="muted" style="text-align:center;margin:0">${esc(e.reps)}</p>
+    <ol class="muted">${e.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <div class="actions" style="justify-content:center"><button class="btn" data-act="tmr-reset" data-id="${e.id}">Reiniciar</button><button class="btn primary" id="tmrBtn" data-act="tmr-toggle">Começar</button></div></div>`);
+}
+const fmtT = s => `${pad(Math.floor(s/60))}:${pad(s%60)}`;
+function tmrToggle(){
+  const b = $("#tmrBtn");
+  if (timerRun){ stopTimer(); b.textContent = "Continuar"; return; }
+  unlockAudio(); timerRun = true; b.textContent = "Pausar";
+  timerI = setInterval(() => {
+    timerLeft--; const el = $("#tmr"); if (el) el.textContent = fmtT(Math.max(0,timerLeft));
+    if (timerLeft <= 0){ stopTimer(); playSound("suave"); if (b) b.textContent = "Concluído"; toast("Exercício concluído!"); }
+  }, 1000);
+}
+
+/* ---------- toast ---------- */
+let toastT = null;
+function toast(msg){
+  let el = document.getElementById("toast"); if (!el){ el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role","status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2600);
+}
+
+/* ---------- events ---------- */
+const find = (arr, id) => arr.find(x => x.id === id);
+document.addEventListener("click", e => {
+  const tabB = e.target.closest("[data-tab]");
+  if (tabB){ UI.tab = tabB.dataset.tab; render(); window.scrollTo(0,0); return; }
+  const go = e.target.closest("[data-goto]");
+  if (go){ UI.tab = go.dataset.goto; render(); window.scrollTo(0,0); return; }
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  if (act === "overlay"){ if (e.target === el && !el.querySelector(".alert-box")) closeModal(); return; }
+  switch(act){
+    case "close": closeModal(); break;
+    case "ack": ackHour(Number(el.dataset.h)); closeModal(); render(); break;
+    case "clear-ex": clearExamples(); break;
+    case "task-toggle": { const t = find(S.rotina.tasks, id); t.done = !t.done; persist("rotina"); render(); break; }
+    case "task-edit": taskForm(find(S.rotina.tasks, id)); break;
+    case "task-new": taskForm(); break;
+    case "habit-toggle": { const h = find(S.rotina.habits, id); const k = UI.tab === "rotina" ? UI.date : today(); if (h.log[k]) delete h.log[k]; else h.log[k] = true; persist("rotina"); render(); break; }
+    case "habit-new": habitForm(); break;
+    case "habit-edit": habitForm(find(S.rotina.habits, id)); break;
+    case "day": UI.date = addDays(UI.date, Number(el.dataset.n)); render(); break;
+    case "day-today": UI.date = today(); render(); break;
+    case "work-sub": UI.work = el.dataset.v; render(); break;
+    case "fin-sub": UI.fin = el.dataset.v; render(); break;
+    case "health-sub": UI.health = el.dataset.v; render(); break;
+    case "month": { const [y,m] = UI.month.split("-").map(Number); const d = new Date(y, m-1+Number(el.dataset.n), 1); UI.month = `${d.getFullYear()}-${pad(d.getMonth()+1)}`; render(); break; }
+    case "client-new": clientForm(); break;
+    case "client-edit": clientForm(find(S.trabalho.clients, id)); break;
+    case "job-new": jobForm(); break;
+    case "job-edit": jobForm(find(S.trabalho.jobs, id)); break;
+    case "pend-new": pendForm(); break;
+    case "pend-edit": pendForm(find(S.trabalho.pend, id)); break;
+    case "pend-toggle": { const p = find(S.trabalho.pend, id); p.done = !p.done; persist("trabalho"); render(); break; }
+    case "tx-new": txForm(null, el.dataset.type); break;
+    case "tx-edit": txForm(find(S.financas.tx, id)); break;
+    case "bill-new": billForm(); break;
+    case "bill-edit": billForm(find(S.financas.bills, id)); break;
+    case "bill-pay": {
+      const b = find(S.financas.bills, id);
+      S.financas.tx.push({id:uid(), type:"out", value:num(b.value), cat:"Contas", date:today(), desc:b.name});
+      if (b.recurring){ b.due = addMonths(b.due, 1); toast(`Paga. Próximo vencimento: ${fmtShort(b.due)}`); }
+      else { S.financas.bills = S.financas.bills.filter(x => x !== b); toast("Conta paga e lançada nos gastos"); }
+      persist("financas"); render(); break;
+    }
+    case "goal-new": goalForm(); break;
+    case "goal-edit": goalForm(find(S.financas.goals, id)); break;
+    case "goal-add": goalAdd(find(S.financas.goals, id)); break;
+    case "ex-timer": exTimer(EXERCISES.find(x => x.id === id)); break;
+    case "tmr-toggle": tmrToggle(); break;
+    case "tmr-reset": exTimer(EXERCISES.find(x => x.id === id)); break;
+    case "al-test": { const s = document.getElementById("al_sound").value; playSound(s); sysNotify("On Track · teste", "É assim que o alerta de hora em hora vai aparecer."); break; }
+    case "al-notif": Notification.requestPermission().then(p => { toast(p === "granted" ? "Notificações ativadas" : "Notificações não foram permitidas"); alertForm(); }); break;
+    case "acc-pass": closeModal(); showAuth("newpass"); break;
+    case "logout": sb.auth.signOut(); break;
+    case "install": if (deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; closeModal(); }); } break;
+    case "form-del": {
+      if (!delArmed){ delArmed = true; el.textContent = "Toque de novo para excluir"; setTimeout(() => { delArmed = false; if (el.isConnected) el.textContent = "Excluir"; }, 3000); break; }
+      delArmed = false; formCtx.onDelete(); closeModal(); render(); toast("Excluído"); break;
+    }
+  }
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "alertForm"){
+    const a = A();
+    a.on = document.getElementById("al_on").checked;
+    a.start = Number(document.getElementById("al_start").value);
+    a.end = Number(document.getElementById("al_end").value);
+    if (a.end < a.start){ const t = a.start; a.start = a.end; a.end = t; }
+    a.days = [...document.querySelectorAll(".al_day")].filter(x => x.checked).map(x => Number(x.value));
+    a.sound = document.getElementById("al_sound").value;
+    const wantWake = document.getElementById("al_wake").checked;
+    persist("config"); closeModal(); render(); unlockAudio();
+    if (wantWake !== !!wakeLock) toggleWake(wantWake);
+    toast(a.on ? `Alertas das ${a.start}h às ${a.end}h` : "Alertas desligados");
+    return;
+  }
+  if (e.target.id === "sheetForm" && formCtx){
+    const err = formCtx.onSave(readForm());
+    if (typeof err === "string"){ const p = document.getElementById("formErr"); p.textContent = err; p.hidden = false; return; }
+    closeModal(); render();
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#layer").innerHTML && !$("#layer .alert-box")) closeModal(); });
+$("#btnAlert").addEventListener("click", alertForm);
+$("#btnAccount").addEventListener("click", accountForm);
+$("#fab").addEventListener("click", () => {
+  if (UI.tab === "trabalho") ({servicos:jobForm, clientes:clientForm, pend:pendForm})[UI.work]();
+  else if (UI.tab === "financas") ({resumo:() => txForm(null,"out"), lanc:() => txForm(null,"out"), contas:billForm, metas:goalForm})[UI.fin]();
+  else taskForm();
+});
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "visible"){ if (me){ tick(); pull(); flushAll(); } if (wakeLock === null && document.getElementById("al_wake")?.checked) toggleWake(true); }
+});
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+let lastDay = today();
+setInterval(() => { if (!me) return; if (today() !== lastDay){ lastDay = today(); if (UI.date === addDays(lastDay,-1)) UI.date = lastDay; render(); } }, 60000);
+})();
+</script>
+</body>
+</html>

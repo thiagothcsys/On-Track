@@ -1,0 +1,16 @@
+ON TRACK - versão independente
+================================
+
+Como publicar (grátis):
+1. Descompacte este arquivo. Vai aparecer a pasta "site".
+2. Abra https://app.netlify.com/drop no computador e crie uma conta grátis.
+3. Arraste a pasta "site" para a página. Em segundos o Netlify mostra o endereço do app.
+4. Em Site configuration > Change site name, troque o nome (ex.: ontrack-app).
+
+Depois de publicar, no Supabase (projeto "on-track"):
+Authentication > URL Configuration
+  - Site URL: cole o endereço do Netlify (ex.: https://ontrack-app.netlify.app)
+  - Redirect URLs: adicione o mesmo endereço
+Sem isso, os links de confirmação de e-mail e de "esqueci a senha" não voltam para o app.
+
+Para atualizar o app depois: no Netlify, aba Deploys, arraste a pasta nova.
